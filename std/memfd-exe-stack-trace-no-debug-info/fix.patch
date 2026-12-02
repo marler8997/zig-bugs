@@ -1,0 +1,16 @@
+diff --git a/debug/SelfInfo/Elf.zig b/debug/SelfInfo/Elf.zig
+index 93cee28..88cb816 100644
+--- a/debug/SelfInfo/Elf.zig
++++ b/debug/SelfInfo/Elf.zig
+@@ -363,7 +363,10 @@ const Module = struct {
+                 else => return error.ReadFailed,
+             };
+             defer gpa.free(path);
+-            var file = Io.Dir.cwd().openFile(io, path, .{}) catch return error.MissingDebugInfo;
++            // On Linux, /proc/self/exe itself rather than the path it links to: a
++            // program run from a memfd or a deleted file has no path that opens.
++            const open_path = if (builtin.os.tag == .linux) "/proc/self/exe" else path;
++            var file = Io.Dir.cwd().openFile(io, open_path, .{}) catch return error.MissingDebugInfo;
+             defer file.close(io);
+             break :res std.debug.ElfFile.load(gpa, io, file, mod.build_id, &.native(path));
+         };

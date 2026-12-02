@@ -24,6 +24,10 @@ const Bug = struct {
     /// repro.zig is a static library's root, and fix.patch fixes it if it compiles
     static_lib: bool = false,
     optimize: std.builtin.Optimize = .debug,
+    link_libc: bool = false,
+    /// repro.zig runs `zig build` on the bug's `project` directory; its arguments are the zig
+    /// executable, the project's build.zig, a cache directory and an install prefix
+    nested_build: bool = false,
     has_fix_patch: bool,
 };
 
@@ -45,6 +49,7 @@ const std_bugs = [_]Bug{
         .has_fix_patch = true,
     },
     .{ .name = "threaded-init-failing-allocator", .reproduces = .{ .exit_code = 1 }, .has_fix_patch = false },
+    .{ .name = "memfd-exe-stack-trace-no-debug-info", .reproduces = .{ .exit_code = 1 }, .only_os = .linux, .link_libc = true, .has_fix_patch = true },
 };
 
 /// compiler/: bugs in the compiler, including lib/compiler (aro)
@@ -85,6 +90,7 @@ const compiler_bugs = [_]Bug{
     },
     // in debug the payload is written on purpose, undefined memory is set to 0xaa
     .{ .name = "error-return-copies-payload", .reproduces = .{ .exit_code = 1 }, .optimize = .small, .has_fix_patch = false },
+    .{ .name = "fuzz-test-environ-undefined", .reproduces = .{ .exit_code = 1 }, .only_os = .linux, .nested_build = true, .has_fix_patch = false },
 };
 
 pub fn build(b: *std.Build) void {
@@ -129,6 +135,7 @@ pub fn build(b: *std.Build) void {
         switch (bug.reproduces) {
             .exit_code => |code| {
                 const run = b.addRunArtifact(stock);
+                if (bug.nested_build) addNestedBuildArgs(b, run, dir);
                 run.expectExitCode(code);
                 repro_step.dependOn(&run.step);
             },
@@ -161,8 +168,16 @@ pub fn build(b: *std.Build) void {
     };
 }
 
+fn addNestedBuildArgs(b: *std.Build, run: *std.Build.Step.Run, dir: []const u8) void {
+    run.addArg(b.graph.zig_exe);
+    run.addFileArg(b.path(b.fmt("{s}/project/build.zig", .{dir})));
+    _ = run.addOutputDirectoryArg("cache");
+    _ = run.addOutputDirectoryArg("prefix");
+}
+
 fn addRepro(b: *std.Build, bug: Bug, dir: []const u8, name: []const u8, module: *std.Build.Module) *std.Build.Step.Compile {
     if (bug.uses_aro) addAro(b, dir, module);
+    if (bug.link_libc) module.link_libc = true;
     if (bug.static_lib) return b.addLibrary(.{ .linkage = .static, .name = name, .root_module = module });
     return b.addExecutable(.{ .name = name, .root_module = module });
 }
