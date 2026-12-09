@@ -50,6 +50,7 @@ const std_bugs = [_]Bug{
     },
     .{ .name = "threaded-init-failing-allocator", .reproduces = .{ .exit_code = 1 }, .has_fix_patch = false },
     .{ .name = "memfd-exe-stack-trace-no-debug-info", .reproduces = .{ .exit_code = 1 }, .only_os = .linux, .link_libc = true, .has_fix_patch = true },
+    .{ .name = "windows-peb-std-handles-not-optional", .reproduces = .{ .exit_code = 1 }, .only_os = .windows, .has_fix_patch = true },
 };
 
 /// compiler/: bugs in the compiler, including lib/compiler (aro)
