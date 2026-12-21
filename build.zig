@@ -90,6 +90,8 @@ const compiler_bugs = [_]Bug{
     // in debug the payload is written on purpose, undefined memory is set to 0xaa
     .{ .name = "error-return-copies-payload", .reproduces = .{ .exit_code = 1 }, .optimize = .small, .has_fix_patch = false },
     .{ .name = "fuzz-test-environ-undefined", .reproduces = .{ .exit_code = 1 }, .only_os = .linux, .nested_build = true, .has_fix_patch = false },
+    // repro.zig only reads the macOS program it links, so it runs on any host
+    .{ .name = "macho-weak-symbol-data-reference-uses-stub", .reproduces = .{ .exit_code = 1 }, .nested_build = true, .has_fix_patch = false },
 };
 
 pub fn build(b: *std.Build) void {
